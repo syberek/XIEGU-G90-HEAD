@@ -6,7 +6,7 @@ namespace appcfg {
 
 constexpr char kProductName[] = "G90 WEB HEAD";
 constexpr char kCallsign[] = "SP7THC";
-constexpr char kVersion[] = "0.4.17-CYD";
+constexpr char kVersion[] = "0.4.19-CYD";
 
 // UART2 on the former RGB LED pads (the LED was physically removed on this CYD).
 // ESP32 receives BASE -> HEAD on GPIO4 and sends HEAD -> BASE on GPIO17.

@@ -5,13 +5,11 @@
 - CYD ESP32-2432S028R zgodny z konfiguracją projektu;
 - PlatformIO Core;
 - Xiegu G90 z odłączonym oryginalnym panelem HEAD;
-- połączenia wykonane według `PINOUT_PL.md`;
-- istniejący Launcher z partycją aplikacji `g90web` albo własny, zweryfikowany
-  układ partycji.
+- połączenia wykonane według `PINOUT_PL.md`.
 
-## Konfiguracja Wi‑Fi przed pierwszym uruchomieniem
+## Konfiguracja Wi-Fi przed pierwszym uruchomieniem
 
-W pliku `include/AppConfig.h` ustaw:
+W pliku `include/AppConfig.h` można ustawić domyślną sieć:
 
 ```cpp
 constexpr char kDefaultStaSsid[] = "TWOJA_SIEC";
@@ -19,45 +17,45 @@ constexpr char kDefaultStaPassword[] = "TWOJE_HASLO";
 ```
 
 Wartości są potrzebne tylko przy pustym NVS. Późniejsze zmiany wykonane z
-panelu WWW są zapisywane w NVS i pozostają po aktualizacji aplikacji.
+panelu WWW są zapisywane w NVS i pozostają po aktualizacji firmware.
 
 ## Budowanie
-
-W katalogu projektu uruchom:
 
 ```powershell
 py tools\embed_web_assets.py
 pio test -e native
 pio run -e esp32dev
-py tools\package_launcher.py
+py tools\package_release.py
 ```
 
 Wszystkie testy muszą zakończyć się wynikiem `PASSED`, a kompilacja wynikiem
 `SUCCESS`.
 
-## Wgrywanie przez Launcher
+## Wgrywanie
 
-Wybierz plik:
+Do zwykłej płytki ESP32/CYD użyj pliku:
 
-`dist/G90-Web-Head-SP7THC-CYD-LAUNCHER-app.bin`
+`dist/G90-Web-Head-SP7THC-firmware-full.bin`
 
-Jest to obraz samej aplikacji. Aktualizacja nie kasuje NVS ani wspólnego
-SPIFFS. Nie wgrywaj go pod offset drugiej aplikacji `0x160000`.
+Wgraj go pod adres `0x0` przez esptool albo narzędzie producenta. Przykład:
 
-Na płytce autora partycja `g90web` zaczyna się od `0x2E0000` i ma rozmiar
-`0x110000`, ale przed ręcznym flashowaniem innej płytki trzeba odczytać jej
-rzeczywistą tablicę partycji.
+```powershell
+esptool.py --chip esp32 write_flash 0x0 dist\G90-Web-Head-SP7THC-firmware-full.bin
+```
+
+Pełny obraz zastępuje wcześniejsze oprogramowanie płytki. Po pierwszym
+uruchomieniu ustaw Wi-Fi, piny UART i parametry radia z WWW lub TFT.
 
 ## Po uruchomieniu
 
 1. Na TFT powinien pojawić się ekran radia, nie menu.
 2. Po połączeniu z G90 ikona łącza zmieni stan na aktywny.
 3. Otwórz `http://g90.local/` albo adres IP pokazany na TFT.
-4. Sprawdź RX, częstotliwość, tryb, S‑meter i wodospad.
+4. Sprawdź RX, częstotliwość, tryb, S-meter i wodospad.
 5. Ustaw dół i górę wodospadu z sekcji `WODOSPAD`; te same wartości są
    dostępne w przewijanym menu TFT jako `WATERFALL LOW/HIGH`.
 6. Włącz `CW DEC`, gdy radio pracuje w CW; tekst dekodera pojawi się w panelu
-   WWW i na ekranie TFT. Wyłączenie funkcji nie uruchamia nadawania.
+   WWW i na ekranie TFT.
 7. Testy PTT, TUNE i skanera SWR wykonuj dopiero po podłączeniu sztucznego
    obciążenia albo sprawdzonej anteny.
 
