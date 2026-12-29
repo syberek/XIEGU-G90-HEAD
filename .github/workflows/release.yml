@@ -18,7 +18,10 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.x'
+          # PlatformIO 6.1.x is stable on the runner's Python 3.11 runtime.
+          # Keeping this explicit avoids a surprise break when ubuntu-latest
+          # moves its default Python to a newer release.
+          python-version: '3.11'
 
       - name: Install PlatformIO
         run: python -m pip install platformio==6.1.19
