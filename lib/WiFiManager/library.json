@@ -1,0 +1,9 @@
+{
+  "name": "WiFiManager",
+  "version": "0.1.0",
+  "dependencies": {
+    "Settings": "*",
+    "Diagnostics": "*"
+  }
+}
+

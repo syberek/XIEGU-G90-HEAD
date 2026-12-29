@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#070a0e">
+  <title>G90 Remote Head</title>
+  <link rel="stylesheet" href="/styles.css?v=0417">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="i-radio" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="3"/><path d="M7 7 17 3M7 13h5M16 12h1M16 16h1"/></symbol>
+    <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 13h3l2-7 4 13 3-10 2 4h4"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h7M15 6h5M4 12h3M11 12h9M4 18h10M18 18h2"/><circle cx="13" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19 13.5 2-1.5-2-1.5-.6-1.5.4-2.5-2.5-.4L15 4l-1.5.6L12 2.5l-1.5 2.1L9 4 7.7 6.1l-2.5.4L5.6 9 5 10.5 3 12l2 1.5.6 1.5-.4 2.5 2.5.4L9 20l1.5-.6L12 21.5l1.5-2.1L15 20l1.3-2.1 2.5-.4-.4-2.5z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M9.5 14.5 14.5 9M7 17H5a4 4 0 0 1 0-8h4M17 7h2a4 4 0 0 1 0 8h-4"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-8 12h7l-1 8 8-12h-7z"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v5l-4 2v-7z"/></symbol>
+    <symbol id="i-antenna" viewBox="0 0 24 24"><path d="M12 5v16M8 21h8M9 10a4 4 0 0 1 0-6M15 10a4 4 0 0 0 0-6M6 13a8 8 0 0 1 0-12M18 13a8 8 0 0 0 0-12"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M5 7h14l-3-3M19 17H5l3 3"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 20 4.5-1 10-10-3.5-3.5-10 10zM13.5 7l3.5 3.5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
+    <symbol id="i-signal" viewBox="0 0 24 24"><path d="M4 20v-3M9 20v-7M14 20V9M19 20V4"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10M6.3 5.7a8 8 0 1 0 11.4 0"/></symbol>
+    <symbol id="i-meter" viewBox="0 0 24 24"><path d="M4 18a8 8 0 0 1 16 0M12 18l4-7"/><circle cx="12" cy="18" r="1"/></symbol>
+  </svg>
+
+  <header class="command-bar">
+    <div class="brand-block">
+      <span class="brand-mark">G90</span>
+      <div><strong>G90 REMOTE</strong><small>TRANSCEIVER HEAD</small></div>
+    </div>
+    <nav class="main-nav" aria-label="Widoki">
+      <button class="nav-button active" data-tab="radio"><svg><use href="#i-radio"/></svg><span>Radio</span></button>
+      <button class="nav-button" data-tab="diagnostics"><svg><use href="#i-wave"/></svg><span>Serwis</span></button>
+      <button class="nav-button" data-tab="settings"><svg><use href="#i-gear"/></svg><span>Ustawienia</span></button>
+    </nav>
+    <div class="link-cluster" aria-live="polite">
+      <span id="demoBadge" class="status-pill warning-pill">DEMO</span>
+      <span id="wsBadge" class="status-pill offline"><i></i>WEB</span>
+      <span id="baseBadge" class="status-pill offline"><i></i>G90</span>
+      <span id="profileBadge" class="status-pill neutral">FW —</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <div id="warning" class="warning-strip" role="status">Łączenie z ESP32…</div>
+
+    <section id="tab-radio" class="tab-panel active">
+      <div class="radio-layout">
+        <div class="radio-stage">
+          <section class="vfo-console instrument-panel">
+            <div class="radio-state-line">
+              <span id="txState" class="rx-indicator">RX</span>
+              <button id="vfoToggle" class="state-key active">VFO A</button>
+              <span id="modeLabel" class="mode-chip">USB</span>
+              <span id="bandLabel" class="band-chip">20 m</span>
+              <button id="splitToggle" class="compact-key" aria-label="Split"><svg><use href="#i-swap"/></svg><span>SPLIT</span></button>
+              <button id="lockToggle" class="compact-key" aria-label="Blokada panelu"><svg><use href="#i-lock"/></svg><span>LOCK</span></button>
+              <span class="voltage-readout"><svg><use href="#i-bolt"/></svg><strong id="voltage">— V</strong></span>
+            </div>
+
+            <div class="vfo-main">
+              <div class="vfo-readout">
+                <span class="vfo-caption">CZĘSTOTLIWOŚĆ ROBOCZA</span>
+                <div class="frequency-block">
+                  <button id="frequency" class="frequency" aria-label="Ustaw częstotliwość"><span class="freq-major">14.195</span><span class="freq-minor">.000</span></button>
+                  <button id="freqEntry" class="edit-frequency" aria-label="Wpisz częstotliwość"><svg><use href="#i-edit"/></svg></button>
+                  <span class="frequency-unit">MHz</span>
+                </div>
+              </div>
+              <div class="vfo-side">
+                <div class="standby-vfo"><small id="standbyVfo">VFO B</small><strong id="standbyFrequency">7.175.000</strong><em id="standbyMode">LSB</em></div>
+                <label class="step-select"><span>KROK STROJENIA</span>
+                  <select id="step">
+                    <option value="10">10 Hz</option><option value="100">100 Hz</option><option value="500">500 Hz</option>
+                    <option value="1000">1 kHz</option><option value="5000">5 kHz</option><option value="10000">10 kHz</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          </section>
+
+          <section class="meter-console instrument-panel">
+            <div class="meter-primary">
+              <div class="meter-heading"><span><svg><use href="#i-signal"/></svg>S-METER</span><strong id="sValue">S0 · — dBm</strong></div>
+              <div class="factory-smeter" aria-label="Wskaźnik siły sygnału">
+                <div class="smeter-scale smeter-scale-top"><span>1</span><span>3</span><span>5</span><span>7</span><span class="s9-label">9</span><span>+20</span><span>+40</span><span>+60</span></div>
+                <div class="meter-track"><div id="meterBar" class="meter-bar"></div><i class="s9-mark"></i><i id="signalNeedle" class="signal-cursor"></i><span class="meter-glass"></span></div>
+                <div class="smeter-scale smeter-scale-bottom"><span>−121</span><span>−109</span><span>−97</span><span>−85</span><span class="s9-label">−73</span><span>−53</span><span>−33</span><span>−13 dBm</span></div>
+                <div class="smeter-legend"><span>RECEIVE SIGNAL</span><b>S9 = −73 dBm</b></div>
+              </div>
+            </div>
+            <div class="telemetry-strip">
+              <div class="telemetry-tile power-tile"><span><svg><use href="#i-power"/></svg>POWER</span><strong id="power">0.0 W</strong><i><b id="powerBar"></b></i></div>
+              <div class="telemetry-tile swr-tile"><span><svg><use href="#i-meter"/></svg>SWR</span><strong id="swr">—</strong><i><b id="swrBar"></b></i></div>
+              <div class="telemetry-tile"><span>ALC</span><strong id="alc">—</strong><i><b id="alcBar"></b></i></div>
+              <div class="telemetry-tile"><span>ANT</span><strong id="antennaState">BYPASS</strong><i><b id="antBar"></b></i></div>
+            </div>
+          </section>
+
+          <section class="panadapter instrument-panel">
+            <header class="panel-header">
+              <div><svg><use href="#i-wave"/></svg><strong>PANADAPTER</strong><span class="scope-span">SPAN 48 kHz</span></div>
+              <div class="spectrum-meta"><span id="wfScaleSummary">WF 16–40 dB</span><span id="fftInfo">OCZEKIWANIE</span></div>
+            </header>
+            <div class="scope-display">
+              <div class="scope-corners"><i></i><i></i><i></i><i></i></div>
+              <div class="spectrum-frame">
+                <canvas id="spectrum" width="1200" height="280" aria-label="Widmo częstotliwości"></canvas>
+                <div id="filterOverlay" class="filter-overlay"></div>
+                <div class="center-line"></div>
+              </div>
+              <canvas id="waterfall" width="1200" height="440" aria-label="Wodospad"></canvas>
+              <div class="frequency-scale"><span>−24k</span><span>−12k</span><span><b>VFO</b> 0</span><span>+12k</span><span>+24k</span></div>
+            </div>
+          </section>
+        </div>
+
+        <aside class="control-deck">
+          <div class="deck-brand"><span>G90</span><div><strong>CONTROL DECK</strong><small>REMOTE TRANSCEIVER</small></div><button id="advancedToggle" class="deck-toggle advanced-toggle" type="button" aria-label="Pełne sterowanie"><svg><use href="#i-sliders"/></svg><span>PEŁNE STEROWANIE</span></button><button id="deckToggle" class="deck-toggle" type="button"><span>UKRYJ PANEL</span><svg><use href="#i-chevron"/></svg></button><i class="deck-led"></i></div>
+
+          <section class="deck-section band-module">
+            <header><span>MODE / BAND</span><strong>SOFT KEYS</strong></header>
+            <div id="modes" class="segmented-grid modes" aria-label="Emisje"></div>
+            <div id="bands" class="band-grid" aria-label="Pasma"></div>
+          </section>
+
+          <section class="deck-section receiver-module">
+            <header><span>RX CONTROL</span><svg><use href="#i-volume"/></svg></header>
+            <div class="dial-pair">
+              <label class="dial-control" aria-label="Głośność"><span class="rotary-shell"><i id="volumeKnob" class="rotary-knob"><b></b></i><em></em><input id="volumeCtl" type="range" min="0" max="28" value="8"></span><span><b>AF GAIN</b><small>GŁOŚNOŚĆ</small></span><output id="volumeOut">8</output></label>
+              <label class="dial-control" aria-label="Squelch"><span class="rotary-shell"><i id="sqlKnob" class="rotary-knob"><b></b></i><em></em><input id="sql" type="range" min="0" max="10" value="0"></span><span><b>SQL</b><small>SQUELCH</small></span><output id="sqlOut">0</output></label>
+            </div>
+            <div class="control-row"><div><span class="control-label">RF FRONT-END</span><div id="attButtons" class="segmented" role="group" aria-label="Tor RF"></div></div><div><span class="control-label">AGC</span><div id="agcButtons" class="segmented four" role="group" aria-label="AGC"></div></div></div>
+            <div class="feature-row"><button id="noiseBlanker"><strong>NB</strong><small>NOISE BLANKER</small></button><button id="compressor"><strong>CMP</strong><small>COMPRESSOR</small></button></div>
+          </section>
+
+          <section class="deck-workbench">
+            <nav class="deck-tabs" aria-label="Moduły sterowania">
+              <button class="deck-tab active" data-deck-tab="filter"><svg><use href="#i-filter"/></svg><span>FILTR</span></button>
+              <button class="deck-tab" data-deck-tab="waterfall"><svg><use href="#i-sliders"/></svg><span>WIDMO</span></button>
+              <button class="deck-tab tx-tab" data-deck-tab="transmit"><svg><use href="#i-antenna"/></svg><span>TX / ATU</span></button>
+            </nav>
+
+            <section class="deck-section deck-module active" data-deck-panel="filter">
+              <header><span>DSP PASSBAND</span><strong id="filterWidth">2.6 kHz</strong></header>
+              <label class="control-slider"><span>Dolna granica <output id="filterLowOut">200 Hz</output></span><input id="filterLow" type="range" min="0" max="1000" step="50" value="200"></label>
+              <label class="control-slider"><span>Górna granica <output id="filterHighOut">2700 Hz</output></span><input id="filterHigh" type="range" min="500" max="12750" step="50" value="2700"></label>
+              <div class="passband-readout"><span>F-L <b id="passbandLow">200</b></span><i></i><span>F-H <b id="passbandHigh">2700</b></span></div>
+            </section>
+
+            <section class="deck-section deck-module waterfall-controls" data-deck-panel="waterfall">
+              <header><span>DISPLAY RANGE</span><strong id="waterfallSpan">24 dB</strong></header>
+              <label class="control-slider"><span>Dół skali <output id="waterfallLowOut">16 dB</output></span><input id="waterfallLow" type="range" min="8" max="66" value="16"></label>
+              <label class="control-slider"><span>Góra skali <output id="waterfallHighOut">40 dB</output></span><input id="waterfallHigh" type="range" min="14" max="72" value="40"></label>
+              <label class="compact-select"><span>Paleta wodospadu</span><select id="palette"><option value="factory">Factory</option><option value="ocean">Ocean</option><option value="viridis">Viridis</option><option value="inferno">Inferno</option><option value="gray">Mono</option></select></label>
+            </section>
+
+            <section class="deck-section deck-module tx-deck" data-deck-panel="transmit">
+              <header><span>TRANSMIT</span><strong>HOLD TO TALK</strong></header>
+              <div class="tx-sliders">
+                <label class="control-slider"><span>Moc RF <output id="rfPowerOut">5 W</output></span><input id="rfPower" type="range" min="1" max="20" value="5"></label>
+                <label class="control-slider"><span>MIC gain <output id="micGainOut">10</output></span><input id="micGain" type="range" min="0" max="20" value="10"></label>
+              </div>
+              <button id="tunerPath" class="tuner-path"><svg><use href="#i-antenna"/></svg><span><small>TOR ANTENOWY</small><strong>BYPASS · SAMA ANTENA</strong></span><svg class="chevron"><use href="#i-chevron"/></svg></button>
+              <div class="tx-actions"><button id="tune" class="tune-button">TUNE / ATU</button><button id="ptt" class="ptt-button">PTT · TRZYMAJ</button></div>
+            </section>
+          </section>
+        </aside>
+      </div>
+
+      <button id="drawerScrim" class="drawer-scrim" type="button" aria-label="Zamknij pełne sterowanie" hidden></button>
+      <aside id="advancedDrawer" class="advanced-drawer" aria-hidden="true">
+        <header>
+          <div><svg><use href="#i-sliders"/></svg><span><strong>PEŁNE STEROWANIE G90</strong><small>PARAMETRY ORYGINALNEGO PANELU</small></span></div>
+          <button id="advancedClose" type="button" aria-label="Zamknij">×</button>
+        </header>
+        <div class="drawer-body">
+          <section class="control-bank">
+            <header><span>RECEIVER DSP</span><b>RX</b></header>
+            <label class="control-slider"><span>RF gain <output id="rfGainOut">15%</output></span><input id="rfGain" type="range" min="0" max="100" value="15"></label>
+            <label class="control-slider bipolar"><span>RIT <output id="ritOut">0 Hz</output></span><input id="rit" type="range" min="-500" max="500" step="10" value="0"></label>
+            <button id="ritReset" class="micro-action" type="button">RIT ZERO</button>
+          </section>
+
+          <section class="control-bank">
+            <header><span>NOISE BLANKER</span><button id="nbDrawerToggle" class="status-switch" type="button">NB OFF</button></header>
+            <label class="control-slider"><span>NB Level <output id="nbLevelOut">3</output></span><input id="nbLevel" type="range" min="0" max="10" value="3"></label>
+            <label class="control-slider"><span>NB Width <output id="nbWidthOut">3</output></span><input id="nbWidth" type="range" min="0" max="10" value="3"></label>
+            <p>Jak w oryginalnym G90: niezależny przełącznik, poziom i szerokość impulsu.</p>
+          </section>
+
+          <section class="control-bank">
+            <header><span>CW KEYER</span><b>CW</b></header>
+            <label class="control-slider"><span>Prędkość <output id="cwSpeedOut">10 WPM</output></span><input id="cwSpeed" type="range" min="5" max="50" value="10"></label>
+            <button id="cwDisplay" class="status-switch wide" type="button">CW DEC OFF</button>
+            <div id="cwDecodeText" class="cw-decode-text" aria-live="polite">-</div>
+            <label class="control-slider"><span>QSK delay <output id="cwQskTimeOut">200 ms</output></span><input id="cwQskTime" type="range" min="0" max="20" value="2"></label>
+            <label class="control-slider"><span>Dot / dash <output id="cwRatioOut">1:2.0</output></span><input id="cwRatio" type="range" min="0" max="15" value="0"></label>
+            <div class="drawer-switches">
+              <button id="cwQsk" class="status-switch" type="button">QSK ON</button>
+              <button id="cwModeB" class="status-switch" type="button">IAMBIC A</button>
+            </div>
+            <label class="compact-select"><span>Tryb klucza</span><select id="cwKeyerMode"><option value="0">MANUAL</option><option value="1">AUTO-L</option><option value="2">AUTO-R</option></select></label>
+          </section>
+
+          <section class="control-bank">
+            <header><span>AUDIO / OCHRONA</span><b>SYS</b></header>
+            <label class="control-slider"><span>Próg ochrony SWR <output id="swrThresholdOut">2.0</output></span><input id="swrThreshold" type="range" min="0" max="9" value="1"></label>
+            <label class="control-slider"><span>LINE IN <output id="auxInOut">8</output></span><input id="auxIn" type="range" min="0" max="15" value="8"></label>
+            <label class="control-slider"><span>LINE OUT <output id="auxOutOut">9</output></span><input id="auxOut" type="range" min="0" max="15" value="9"></label>
+            <button id="beep" class="status-switch wide" type="button">BEEP ON</button>
+          </section>
+        </div>
+        <footer><span>Ustawienia są zapisywane w NVS</span><strong id="drawerState">G90 LIVE</strong></footer>
+      </aside>
+    </section>
+
+    <section id="tab-diagnostics" class="tab-panel">
+      <div class="page-heading"><div><span>TRANSPORT</span><h2>Diagnostyka połączenia</h2></div><button id="refreshRaw" class="outline-button">Odśwież HEX</button></div>
+      <div class="counter-grid"><div><span>HEAD → BASE</span><strong id="headFrames">0</strong></div><div><span>BASE CRC OK</span><strong id="bodyOk">0</strong></div><div><span>BŁĘDNE RAMKI</span><strong id="bodyBad">0</strong></div><div><span>RESYNC BYTES</span><strong id="resyncDrops">0</strong></div></div>
+      <div class="diagnostic-grid">
+        <section class="data-panel"><header>OSTATNIA RAMKA HEAD → BASE · 96 B</header><pre id="headHex">Brak danych</pre></section>
+        <section class="data-panel"><header>OSTATNIA RAMKA BASE → HEAD · 372 B</header><pre id="bodyHex">Brak danych</pre></section>
+      </div>
+      <a class="download-button" href="/api/logs" download>Eksportuj log diagnostyczny</a>
+    </section>
+
+    <section id="tab-settings" class="tab-panel">
+      <div class="page-heading"><div><span>KONFIGURACJA</span><h2>Radio i urządzenie</h2></div></div>
+      <div class="settings-layout">
+        <section class="settings-card"><header>RADIO</header><label>Profil firmware BASE<select id="profile"><option value="1.78">1.78 / GSOC</option><option value="1.79">1.79+</option><option value="1.81">1.81</option></select></label><label class="toggle-line"><input id="demoMode" type="checkbox"><span><b>Tryb demo</b><small>Dane symulowane, bez sterowania radiem</small></span></label></section>
+        <section class="settings-card"><header>CYD / UART G90</header><div class="two-columns"><label>RX GPIO<select id="uartRx"><option>4</option><option>17</option></select></label><label>TX GPIO<select id="uartTx"><option>4</option><option>17</option></select></label></div><label>Tryb TFT<select id="tftPolicy"><option value="0">AUTO</option><option value="1">PODSTAWOWY</option><option value="2">PEŁNY</option></select></label><label>Motyw TFT<select id="colorTheme"><option value="0">CYAN</option><option value="1">AMBER</option><option value="2">GREEN</option></select></label><label class="control-slider"><span>Jasność <output id="brightnessOut">210</output></span><input id="brightness" type="range" min="16" max="255" value="210"></label><button id="saveHardware" class="primary-button">Zapisz i zastosuj</button></section>
+        <section class="settings-card"><header>WI-FI STA I OTA</header><label>SSID STA<input id="staSsid" type="text" maxlength="32" autocomplete="off"></label><label>Hasło STA<input id="staPassword" type="password" maxlength="63" placeholder="bez zmian, gdy puste"></label><label>Hasło OTA<input id="otaPassword" type="password" minlength="8" placeholder="bez zmian, gdy puste"></label><button id="saveNetwork" class="primary-button">Zapisz sieć</button><p>Nowa sieć zostanie użyta po restarcie ESP32.</p></section>
+        <section class="settings-card wiring-card"><header>POŁĄCZENIE G90</header><div><span>TX GPIO17</span><b>→ DB9 pin 2</b></div><div><span>RX GPIO4</span><b>← DB9 pin 3</b></div><div><span>GND</span><b>→ DB9 pin 5</b></div><div><span>POWER</span><b>DB9 pin 4 → przycisk → GND</b></div><p>POWER tylko przez chwilowy przycisk lub izolowany klucz — nigdy bezpośrednio do GPIO.</p></section>
+      </div>
+    </section>
+  </main>
+
+  <footer><span>G90 REMOTE HEAD</span><span id="footerState">offline</span></footer>
+
+  <dialog id="frequencyDialog" class="frequency-dialog">
+    <form method="dialog" id="frequencyForm">
+      <header><div><span>DIRECT FREQUENCY ENTRY</span><small>VFO CONTROL</small></div><button value="cancel" aria-label="Zamknij">×</button></header>
+      <div class="vfo-entry-display">
+        <span id="vfoEntryLabel">VFO A</span>
+        <input id="frequencyInput" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="14.225000">
+        <em>MHz</em>
+      </div>
+      <div class="vfo-stepper">
+        <button type="button" data-vfo-nudge="-1" aria-label="Zmniejsz o krok">−</button>
+        <div><small>KROK STROJENIA</small><strong id="vfoStepLabel">100 Hz</strong></div>
+        <button type="button" data-vfo-nudge="1" aria-label="Zwiększ o krok">+</button>
+      </div>
+      <div class="vfo-presets" aria-label="Szybkie pasma">
+        <button type="button" data-vfo-preset="3.700000">80m</button><button type="button" data-vfo-preset="7.100000">40m</button><button type="button" data-vfo-preset="14.200000">20m</button><button type="button" data-vfo-preset="27.185000">11m</button><button type="button" data-vfo-preset="28.400000">10m</button><button type="button" data-vfo-preset="50.100000">6m</button>
+      </div>
+      <div class="vfo-keypad" aria-label="Klawiatura częstotliwości">
+        <button type="button" data-vfo-key="1">1</button><button type="button" data-vfo-key="2">2</button><button type="button" data-vfo-key="3">3</button><button type="button" data-vfo-key="clear"><small>CLR</small></button>
+        <button type="button" data-vfo-key="4">4</button><button type="button" data-vfo-key="5">5</button><button type="button" data-vfo-key="6">6</button><button type="button" data-vfo-key="back"><small>⌫</small></button>
+        <button type="button" data-vfo-key="7">7</button><button type="button" data-vfo-key="8">8</button><button type="button" data-vfo-key="9">9</button><button type="button" data-vfo-key=".">.</button>
+        <button type="button" class="vfo-zero" data-vfo-key="0">0</button>
+      </div>
+      <footer><button value="cancel" class="outline-button">ANULUJ</button><button id="frequencySubmit" value="default" class="primary-button">USTAW VFO</button></footer>
+    </form>
+  </dialog>
+
+  <script src="/app.js?v=0417"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "G90State",
+  "version": "0.1.0",
+  "dependencies": { "G90Protocol": "*" }
+}
+

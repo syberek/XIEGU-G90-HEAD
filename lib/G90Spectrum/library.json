@@ -1,0 +1,9 @@
+{
+  "name": "G90Spectrum",
+  "version": "0.1.0",
+  "dependencies": {
+    "G90Protocol": "*",
+    "G90State": "*"
+  }
+}
+

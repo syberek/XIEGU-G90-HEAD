@@ -1,0 +1,10 @@
+{
+  "name": "WebSocket",
+  "version": "0.1.0",
+  "dependencies": {
+    "G90Controller": "*",
+    "G90Spectrum": "*",
+    "ESPAsyncWebServer": "*"
+  }
+}
+

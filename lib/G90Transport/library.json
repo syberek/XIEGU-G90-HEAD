@@ -1,0 +1,11 @@
+{
+  "name": "G90Transport",
+  "version": "0.1.0",
+  "dependencies": {
+    "G90Protocol": "*",
+    "G90State": "*",
+    "G90Spectrum": "*",
+    "Diagnostics": "*"
+  }
+}
+

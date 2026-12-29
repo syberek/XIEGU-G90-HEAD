@@ -1,0 +1,11 @@
+{
+  "name": "G90Controller",
+  "version": "0.1.0",
+  "dependencies": {
+    "G90State": "*",
+    "G90Transport": "*",
+    "Settings": "*",
+    "Diagnostics": "*",
+    "ArduinoJson": "*"
+  }
+}

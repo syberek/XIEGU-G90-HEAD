@@ -1,0 +1,41 @@
+name: Release firmware
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install PlatformIO
+        run: pip install platformio
+
+      - name: Run native tests
+        run: pio test -e native
+
+      - name: Build ESP32 application
+        run: pio run -e esp32dev
+
+      - name: Package CYD Launcher image
+        run: python tools/package_launcher.py
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/G90-Web-Head-SP7THC-CYD-LAUNCHER-app.bin
+            dist/SHA256SUMS-LAUNCHER.txt

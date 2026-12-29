@@ -1,0 +1,10 @@
+{
+  "name": "CydDisplay",
+  "version": "0.1.0",
+  "dependencies": {
+    "G90Controller": "*",
+    "G90State": "*",
+    "Settings": "*",
+    "LovyanGFX": "*"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Diagnostics",
+  "version": "0.1.0",
+  "dependencies": { "G90Protocol": "*" }
+}
+

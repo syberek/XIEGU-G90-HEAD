@@ -1,0 +1,14 @@
+.pio/
+.vscode/
+build/
+tmp/
+.device-backup/
+.device-check/
+*.zip
+dist/*.bin
+dist/*.zip
+__pycache__/
+
+# Local PlatformIO/editor state
+.DS_Store
+*.log

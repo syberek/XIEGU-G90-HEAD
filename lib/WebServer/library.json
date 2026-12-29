@@ -1,0 +1,11 @@
+{
+  "name": "WebServer",
+  "version": "0.1.0",
+  "dependencies": {
+    "WebSocket": "*",
+    "Diagnostics": "*",
+    "WiFiManager": "*",
+    "CydDisplay": "*",
+    "ESPAsyncWebServer": "*"
+  }
+}
