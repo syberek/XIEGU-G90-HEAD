@@ -1,46 +1,61 @@
-# G90 Web Head — CYD ESP32
+# G90 Web Head
 
-Dotykowy panel zastępczy do Xiegu G90 zbudowany na CYD ESP32-2432S028R.
-Projekt obsługuje ekran TFT, dotyk, enkoder, PTT oryginalnego mikrofonu, panel
-WWW oraz komunikację z radiem przez UART.
+Dotykowy panel sterujący do Xiegu G90, zbudowany na ESP32 CYD. Projekt łączy
+ekran TFT, dotyk, enkoder, PTT mikrofonu oraz panel WWW z jednostką BASE radia.
+
+[![Najnowsze wydanie](https://img.shields.io/github/v/release/syberek/XIEGU-G90-HEAD?display_name=tag&sort=semver)](https://github.com/syberek/XIEGU-G90-HEAD/releases/latest)
+[![CI](https://github.com/syberek/XIEGU-G90-HEAD/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/syberek/XIEGU-G90-HEAD/actions/workflows/ci.yml)
+[![Licencja](https://img.shields.io/badge/license-Unlicense-blue.svg)](LICENSE)
+
+## Najnowsze wydanie
+
+Gotowe pliki do pobrania są dostępne na stronie [Releases](https://github.com/syberek/XIEGU-G90-HEAD/releases/latest):
+
+- `G90-Web-Head-SP7THC-firmware-full.bin` — pełny obraz do wgrania od adresu `0x0`;
+- `G90-Web-Head-SP7THC-firmware.zip` — obraz, instrukcja i suma kontrolna;
+- `SHA256SUMS.txt` — weryfikacja pobranego pliku.
+
+Firmware jest przygotowany dla standardowej płytki ESP32/CYD. Po wgraniu
+konfiguracja Wi-Fi, UART i radia jest zapisywana lokalnie w NVS.
 
 ## Funkcje
 
-- komunikacja HEAD ↔ BASE przez UART 115200 8N1;
-- ekran transceivera z VFO, S-meterem, mocą, SWR, ALC, widmem i wodospadem;
-- ręczna regulacja dołu i góry skali wodospadu z TFT i WWW;
-- dotykowe ustawianie VFO, pasma, emisji, filtrów i kroku;
-- sterowanie PTT, TUNE/ATU, PRE/ATT, AGC, NB, CMP, RF gain, RIT i głośnością;
-- skaner SWR z regulacją szerokości badanego wycinka;
-- CW DEC oraz ustawienia CW dostępne w WWW i menu TFT;
-- ustawienia Wi-Fi, UART, radia i ekranu przechowywane w NVS;
-- zasoby WWW osadzone w firmware — zewnętrzna karta danych nie jest potrzebna.
+- interfejs transceivera na TFT 320×240 z płynnym odświeżaniem;
+- VFO, pasma, emisje, filtry, krok i sterowanie mocą;
+- S-meter, moc, SWR, ALC, widmo i wodospad z ręcznym zakresem poziomów;
+- PTT, TUNE/ATU, PRE/ATT, AGC, NB, CMP, RF Gain, RIT i głośność;
+- skaner SWR z wyborem szerokości badanego wycinka;
+- CW decoder dostępny z TFT i panelu WWW;
+- panel WWW dopasowany do komputera i telefonu;
+- ustawienia przechowywane w NVS, więc nie trzeba konfigurować urządzenia po każdym restarcie;
+- zasoby WWW osadzone w firmware.
 
-## Piny
+## Szybki start
 
-Pełna tabela znajduje się w [`docs/PINOUT_PL.md`](docs/PINOUT_PL.md).
+1. Wykonaj połączenia zgodnie z [opisem pinów](docs/PINOUT_PL.md).
+2. Pobierz najnowszy plik `G90-Web-Head-SP7THC-firmware-full.bin` z Releases.
+3. Wgraj go na ESP32/CYD pod adres `0x0`.
+4. Uruchom płytkę i ustaw Wi-Fi oraz parametry radia na TFT lub pod adresem `http://g90.local/`.
 
-| Funkcja | CYD / ESP32 |
+Do pierwszych testów TX, TUNE i skanera SWR użyj sprawdzonej anteny albo
+sztucznego obciążenia.
+
+## Pinout
+
+| Funkcja | GPIO |
 |---|---:|
-| G90 RX | GPIO4 |
-| G90 TX | GPIO17 |
-| PTT mikrofonu | GPIO35 przez dzielnik |
-| Enkoder A | GPIO36 |
-| Enkoder B | GPIO34 |
+| G90 RX | 4 |
+| G90 TX | 17 |
+| PTT mikrofonu | 35 przez dzielnik napięcia |
+| Enkoder A | 36 |
+| Enkoder B | 34 |
 
-GPIO ESP32 nie są odporne na 5 V. Nie podawaj 5 V bezpośrednio na pin.
+ESP32 nie jest odporny na 5 V. Sygnały z radia i mikrofonu muszą mieć poziom
+bezpieczny dla wejść 3,3 V.
 
-## Pierwsze uruchomienie
+## Budowanie ze źródeł
 
-1. Wykonaj połączenia według `docs/PINOUT_PL.md`.
-2. Wgraj pełny obraz firmware na zwykłą płytkę ESP32/CYD pod adres `0x0`.
-3. Otwórz `http://g90.local/` albo adres IP pokazany na TFT.
-4. Ustaw własną sieć Wi-Fi i parametry radia w panelu WWW lub na TFT.
-
-Wgrywanie pełnego obrazu zastępuje wcześniejsze oprogramowanie płytki. Przed
-TX, TUNE i skanem SWR podłącz sprawdzoną antenę albo sztuczne obciążenie.
-
-## Budowanie
+Wymagane: PlatformIO Core oraz Python 3.11–3.13.
 
 ```powershell
 py tools\embed_web_assets.py
@@ -49,32 +64,24 @@ pio run -e esp32dev
 py tools\package_release.py
 ```
 
-Skrypt tworzy `dist/G90-Web-Head-SP7THC-firmware-full.bin`, gotowy ZIP oraz
-plik `SHA256SUMS.txt`.
-
-## Wydania GitHub
-
-GitHub Actions uruchamia testy native i kompilację po każdym pushu. Po
-wypchnięciu taga `vMAJOR.MINOR.PATCH`, np. `v0.4.19`, automatycznie powstaje
-Release z pełnym obrazem firmware, ZIP-em i sumą SHA-256.
-
-```powershell
-git add .
-git commit -m "Release v0.4.19"
-git push origin main
-git tag -a v0.4.19 -m "G90 Web Head v0.4.19"
-git push origin v0.4.19
-```
-
-Repozytorium nie zawiera prywatnych haseł Wi-Fi ani OTA. Ustawienia są
-zapisywane lokalnie w NVS płytki.
+Pakowanie tworzy pełny obraz, archiwum ZIP i plik `SHA256SUMS.txt` w katalogu
+`dist/`.
 
 ## Dokumentacja
 
-- [`docs/INSTRUKCJA_URUCHOMIENIA_PL.md`](docs/INSTRUKCJA_URUCHOMIENIA_PL.md)
-- [`docs/PINOUT_PL.md`](docs/PINOUT_PL.md)
-- [`docs/MICROPHONE_PTT.md`](docs/MICROPHONE_PTT.md)
-- [`docs/ENCODER.md`](docs/ENCODER.md)
-- [`docs/PROTOCOL.md`](docs/PROTOCOL.md)
-- [`docs/SAFETY_TX.md`](docs/SAFETY_TX.md)
+- [Instrukcja uruchomienia](docs/INSTRUKCJA_URUCHOMIENIA_PL.md)
+- [Opis pinów](docs/PINOUT_PL.md)
+- [PTT mikrofonu](docs/MICROPHONE_PTT.md)
+- [Enkoder](docs/ENCODER.md)
+- [Protokół komunikacji](docs/PROTOCOL.md)
+- [Bezpieczeństwo TX](docs/SAFETY_TX.md)
 
+## Dla autorów kolejnych wydań
+
+Każde wydanie ma tag w formacie `vMAJOR.MINOR.PATCH`. Po wypchnięciu taga
+GitHub Actions uruchamia testy, kompiluje firmware i publikuje pliki na stronie
+Releases.
+
+## Licencja
+
+Projekt jest udostępniony na warunkach [Unlicense](LICENSE).
