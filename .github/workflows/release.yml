@@ -21,13 +21,31 @@ jobs:
           python-version: '3.x'
 
       - name: Install PlatformIO
-        run: pip install platformio
+        run: python -m pip install platformio==6.1.19
 
       - name: Run native tests
-        run: pio test -e native
+        run: python -m platformio test -e native
 
       - name: Build ESP32 application
-        run: pio run -e esp32dev
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m platformio run -e esp32dev -v 2>&1 | tee build-esp32.log
+
+      - name: Upload ESP32 build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32-build-log
+          path: build-esp32.log
+          if-no-files-found: ignore
+
+      - name: Add build error summary
+        if: failure()
+        shell: bash
+        run: |
+          echo '### ESP32 build log (last 120 lines)' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f build-esp32.log ]; then tail -n 120 build-esp32.log >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Package CYD Launcher image
         run: python tools/package_launcher.py
