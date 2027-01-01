@@ -145,10 +145,23 @@ function reproject(values,deltaHz,fallback){
   for(let i=0;i<values.length;i++){const source=i+shift;if(source>=0&&source<=values.length-1){const l=Math.floor(source),r=Math.min(values.length-1,l+1),f=source-l;out[i]=values[l]+(values[r]-values[l])*f}else out[i]=fallback[i]}
   return out;
 }
+function suppressCenterSpur(db){
+  // The G90 can expose a narrow DC/LO spur between bins 79 and 80. Without
+  // this display-only correction, the three-bin smoothing makes a permanent
+  // hill at the VFO centre. Only an isolated spike is replaced; broad signals
+  // are intentionally preserved.
+  const l=db.length/2-1,r=db.length/2;
+  const left=(db[l-3]+db[l-2]+db[l-1])/3;
+  const right=(db[r+1]+db[r+2]+db[r+3])/3;
+  if(Math.abs(left-right)<3&&Math.max(db[l],db[r])-Math.max(left,right)>6){
+    const replacement=(db[l-1]+db[r+1])/2;db[l]=replacement;db[r]=replacement;
+  }
+}
 function parseFft(buffer) {
   const v=new DataView(buffer);if(v.byteLength!==340||v.getUint8(0)!==71||v.getUint8(1)!==57||v.getUint8(2)!==48||v.getUint8(3)!==70)return;
   const bins=v.getUint16(6,true);if(bins!==160)return;const seq=v.getUint32(8,true),center=v.getUint32(16,true),db=new Float32Array(bins),spatial=new Float32Array(bins);
   for(let i=0;i<bins;i++)db[i]=20*Math.log10(Math.max(1,v.getUint16(20+i*2,true)));
+  suppressCenterSpur(db);
   for(let i=0;i<bins;i++)spatial[i]=(db[Math.max(0,i-1)]+db[i]*2+db[Math.min(bins-1,i+1)])/4;
   const delta=center-state.lastCenter,reset=!state.fftSmooth||!state.lastCenter||Math.abs(delta)>=24000;
   if(reset)state.fftSmooth=new Float32Array(spatial);else{if(delta)state.fftSmooth=reproject(state.fftSmooth,delta,spatial);for(let i=0;i<bins;i++){const alpha=spatial[i]>state.fftSmooth[i]?.58:.20;state.fftSmooth[i]+=(spatial[i]-state.fftSmooth[i])*alpha}}
@@ -179,7 +192,7 @@ const palettes={
 function gradient(t,stops){const p=t*(stops.length-1),i=Math.min(stops.length-2,Math.floor(p)),f=p-i;return stops[i].map((v,n)=>Math.round(v+(stops[i+1][n]-v)*f))}
 function color(value){return gradient(normalized(value),palettes[state.palette]||palettes.factory)}
 function drawWaterfallLine(a,center,y=0){const w=fall.width,img=fctx.createImageData(w,1);for(let x=0;x<w;x++){const i=Math.min(a.length-1,Math.floor(x*a.length/w)),c=color(a[i]);img.data[x*4]=c[0];img.data[x*4+1]=c[1];img.data[x*4+2]=c[2];img.data[x*4+3]=255}fctx.putImageData(img,0,y)}
-function pushWaterfall(a,center,recenter){const row={bins:new Float32Array(a),center};state.waterfallRows.unshift(row,row);if(state.waterfallRows.length>fall.height)state.waterfallRows.length=fall.height;if(recenter){redrawWaterfall(center);return}fctx.drawImage(fall,0,0,fall.width,fall.height-2,0,2,fall.width,fall.height-2);drawWaterfallLine(a,center,0);drawWaterfallLine(a,center,1)}
+function pushWaterfall(a,center,recenter){const row={bins:new Float32Array(a),center};state.waterfallRows.unshift(row);if(state.waterfallRows.length>fall.height)state.waterfallRows.length=fall.height;if(recenter){redrawWaterfall(center);return}fctx.drawImage(fall,0,0,fall.width,fall.height-1,0,1,fall.width,fall.height-1);drawWaterfallLine(a,center,0)}
 function redrawWaterfall(center=state.lastCenter){const w=fall.width,h=fall.height,img=fctx.createImageData(w,h),count=Math.min(h,state.waterfallRows.length);for(let y=0;y<count;y++){const row=state.waterfallRows[y],shift=(center-row.center)*(row.bins.length-1)/48000;for(let x=0;x<w;x++){const source=x*(row.bins.length-1)/(w-1)+shift;if(source<0||source>row.bins.length-1)continue;const l=Math.floor(source),r=Math.min(row.bins.length-1,l+1),f=source-l,v=row.bins[l]+(row.bins[r]-row.bins[l])*f,c=color(v),p=(y*w+x)*4;img.data[p]=c[0];img.data[p+1]=c[1];img.data[p+2]=c[2];img.data[p+3]=255}}fctx.fillStyle='#031027';fctx.fillRect(0,0,w,h);fctx.putImageData(img,0,0)}
 function updateFilterOverlay(low,high,mode=state.status?.mode){const span=48000;let left=low,right=high;if(['LSB','L-D','CWR'].includes(mode)){left=-high;right=-low}else if(mode==='CW'){left=-high/2;right=high/2}$('filterOverlay').style.left=`${50+left/span*100}%`;$('filterOverlay').style.width=`${Math.max(.2,(right-left)/span*100)}%`}
 
@@ -242,7 +255,7 @@ function bind(){
 function startPreview(){
   document.body.classList.add('preview-mode');svgBadge($('wsBadge'),true,'PODGLĄD');$('footerState').textContent='lokalny podgląd · bez TX';
   const mock={type:'status',profile:'1.81',base:true,demo:false,warning:'Lokalny podgląd interfejsu — sterowanie radiem i TX są wyłączone',activeVfo:'A',freq:14195000,freqA:14195000,freqB:7117800,mode:'USB',modeA:'USB',modeB:'LSB',splitEnabled:false,panelLocked:false,volume:15,sql:0,rfPower:5,micGain:10,rfGain:72,nbLevel:5,nbWidth:4,ritHz:0,swrThresholdRaw:1,cwWpm:22,cwQskEnabled:true,cwQskTimeRaw:3,cwRatioRaw:5,cwKeyerMode:1,cwModeB:false,cwDisplayEnabled:false,cwText:'CQ CQ DE SP7THC',beepEnabled:true,auxInVolume:8,auxOutVolume:9,att:1,agc:3,tunerEnabled:false,noiseBlankerEnabled:true,compressorEnabled:false,filterLow:100,filterHigh:2700,sMeter:-83,voltage:13.8,powerW:0,po:0,swr:10,alc:24,ptt:false,tune:false,headFrames:145220,bodyOk:145186,bodyBad:2,resyncDrops:18,uartRx:4,uartTx:17,tftPolicy:2,brightness:210,colorTheme:0,tuneStep:100,staSsid:'G90-NET',waterfallLow:16,waterfallHigh:40};
-  applyStatus(mock);let phase=0;state.previewTimer=setInterval(()=>{phase+=.09;const a=new Float32Array(160);for(let i=0;i<a.length;i++){const noise=17.5+Math.sin(i*1.73+phase)*.7+Math.sin(i*.27-phase*.4)*.5;const peak=(center,width,height)=>height*Math.exp(-Math.pow((i-center)/width,2));a[i]=noise+peak(42,2.1,13+Math.sin(phase)*2)+peak(82,5,8)+peak(119,1.4,18)+peak(131,3.8,5)}state.fftSmooth=a;state.lastCenter=mock.freq;$('fftInfo').textContent='PODGLĄD';drawSpectrum(a,mock.freq);pushWaterfall(a,mock.freq,false);mock.sMeter=-96+Math.sin(phase*.5)*7;applyStatus(mock)},140);
+  applyStatus(mock);let phase=0;state.previewTimer=setInterval(()=>{phase+=.09;const a=new Float32Array(160);for(let i=0;i<a.length;i++){const noise=17.5+Math.sin(i*1.73+phase)*.7+Math.sin(i*.27-phase*.4)*.5;const peak=(center,width,height)=>height*Math.exp(-Math.pow((i-center)/width,2));a[i]=noise+peak(42,2.1,13+Math.sin(phase)*2)+peak(119,1.4,18)+peak(131,3.8,5)}state.fftSmooth=a;state.lastCenter=mock.freq;$('fftInfo').textContent='PODGLĄD';drawSpectrum(a,mock.freq);pushWaterfall(a,mock.freq,false);mock.sMeter=-96+Math.sin(phase*.5)*7;applyStatus(mock)},140);
 }
 function applyPreviewCommand(command){
   if(['ptt','atu','ptt_keepalive'].includes(command.cmd)){toast('TX jest wyłączony w podglądzie');return false}

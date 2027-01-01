@@ -1838,6 +1838,27 @@ void CydDisplay::updateSpectrum(const RuntimeSnapshot& s) {
   for (size_t i = 0; i < g90::kFftBins; ++i) {
     db[i] = 20.0f * log10f(static_cast<float>(s.fft[i] > 0 ? s.fft[i] : 1));
   }
+  // The G90 FFT commonly contains a narrow DC/LO spur at the exact VFO
+  // centre (between bins 79 and 80).  The three-bin spatial smoothing below
+  // otherwise turns that one receiver artefact into a permanent hill on the
+  // middle of the display.  Remove it only when both shoulders are flat and
+  // the centre is clearly isolated; a real, wider signal is left untouched.
+  constexpr size_t kCenterLeft = g90::kFftBins / 2U - 1U;
+  constexpr size_t kCenterRight = g90::kFftBins / 2U;
+  const float leftShoulder =
+      (db[kCenterLeft - 3U] + db[kCenterLeft - 2U] +
+       db[kCenterLeft - 1U]) / 3.0f;
+  const float rightShoulder =
+      (db[kCenterRight + 1U] + db[kCenterRight + 2U] +
+       db[kCenterRight + 3U]) / 3.0f;
+  const float centrePeak = fmaxf(db[kCenterLeft], db[kCenterRight]);
+  if (fabsf(leftShoulder - rightShoulder) < 3.0f &&
+      centrePeak - fmaxf(leftShoulder, rightShoulder) > 6.0f) {
+    const float replacement =
+        (db[kCenterLeft - 1U] + db[kCenterRight + 1U]) * 0.5f;
+    db[kCenterLeft] = replacement;
+    db[kCenterRight] = replacement;
+  }
   for (size_t i = 0; i < g90::kFftBins; ++i) {
     const size_t left = i == 0 ? 0 : i - 1;
     const size_t right = i + 1U < g90::kFftBins ? i + 1U : i;
